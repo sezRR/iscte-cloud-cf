@@ -50,6 +50,8 @@ export function renderPage(env, character, colo, origin) {
     : `<p class="hint"><strong>Character: unknown.</strong> Finish Mission 2 to load your character.
         <small>Already done? SWAPI may be down: check <code>npx wrangler tail</code>.</small></p>`;
   const localNote = isLocal ? " · your droid matches the Hub once deployed" : "";
+  // Mission 3c: the "Ask my droid" box (public/ask-droid.js) labels answers with this name.
+  const droidName = ready ? esc(c.name) : "my droid";
 
   return `<!doctype html>
 <html lang="en">
@@ -63,6 +65,7 @@ export function renderPage(env, character, colo, origin) {
   <link rel="preload" href="/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/tokens.css">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/ask-droid.css">
 </head>
 <body class="${theme}">
   <header class="topbar">
@@ -93,10 +96,23 @@ export function renderPage(env, character, colo, origin) {
         ${filmsRow(c.films)}
       </dl>
     </section>
+    <section class="card ask" aria-labelledby="ask-title" data-droid="${droidName}" hidden>
+      <h2 id="ask-title">Ask my droid</h2>
+      <form class="ask-form">
+        <label class="ask-label" for="ask-question">Your question for ${droidName}</label>
+        <div class="ask-row">
+          <input id="ask-question" name="question" type="text" maxlength="200" required autocomplete="off"
+            placeholder="What's your favourite planet?">
+          <button type="submit">Ask</button>
+        </div>
+      </form>
+      <div class="ask-log" aria-live="polite"></div>
+    </section>
   </main>
   <footer>Served from ${esc(colo)}${localNote}</footer>
   <script src="/theme-toggle.js" defer></script>
   <script src="/avatars.js" defer></script>
+  <script src="/ask-droid.js" defer></script>
 </body>
 </html>`;
 }

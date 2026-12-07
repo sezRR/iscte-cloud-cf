@@ -1,0 +1,59 @@
+/* Mission 3c: the "Ask my droid" box. Uses the tokens from tokens.css and the theme's --primary. */
+
+.ask-label { display: block; margin-bottom: .4rem; color: var(--muted); overflow-wrap: anywhere; }
+.ask-row { display: flex; gap: .5rem; }
+.ask-row input {
+  flex: 1;
+  min-width: 0;
+  padding: .55rem .75rem;
+  font: inherit;
+  color: var(--fg);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 0;
+}
+.ask-row input::placeholder { color: var(--dim); }
+.ask-row button {
+  flex: none;
+  padding: .55rem 1.2rem;
+  font: inherit;
+  font-weight: 800;
+  color: var(--surface);
+  background: var(--ink);
+  border: 2px solid var(--border);
+  border-radius: 0;
+  box-shadow: 3px 3px 0 var(--primary);
+  cursor: pointer;
+}
+.ask-row button:hover { box-shadow: 4px 4px 0 var(--primary); }
+.ask-row button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--primary); }
+.ask-row button:disabled { opacity: .6; cursor: progress; transform: none; }
+.ask-row input:focus-visible,
+.ask-row button:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+
+/* The answers: a small terminal, like the Hub's agent panel. */
+.ask-log {
+  margin-top: 1rem;
+  padding: .75rem 1rem;
+  font-size: 13px;
+  color: var(--terminal-fg);
+  background: var(--terminal);
+  border: 2px solid var(--border);
+}
+.ask-log:empty { display: none; }
+.ask-entry + .ask-entry { margin-top: .75rem; padding-top: .75rem; border-top: 1px dashed rgba(253, 250, 243, .18); }
+.ask-entry p { margin: 0; overflow-wrap: anywhere; }
+.ask-q { color: var(--terminal-muted); }
+.ask-q::before { content: "you › "; color: var(--terminal-accent); }
+.ask-a::before { content: attr(data-who) " › "; color: var(--terminal-accent); font-weight: 700; }
+.ask-a.is-pending { color: var(--terminal-muted); }
+.ask-a.is-pending::after { content: "▍"; margin-left: .2em; animation: ask-blink 1s steps(1) infinite; }
+.ask-a.is-error { color: #efbd63; }
+
+@keyframes ask-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ask-a.is-pending::after { animation: none; }
+}
+@media (max-width: 30rem) {
+  .ask-row { flex-direction: column; }
+}
