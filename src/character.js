@@ -1,7 +1,7 @@
 // MISSION 2: look up your Star Wars character on SWAPI.
 //
 // page.js (your ID card) and droid.js (your droid) both call getCharacter(CHARACTER_ID).
-// It must return exactly this shape (any "unknown" or "n/a" value becomes null):
+// It returns exactly this shape (any "unknown" or "n/a" value becomes null):
 //
 // {
 //   name:      string,                 // "Luke Skywalker"
@@ -15,15 +15,7 @@
 //   films:     string[],               // up to 3 film titles
 // }
 //
-// Steps:
-//   1. fetch https://swapi.dev/api/people/{id}/ with { cf: { cacheTtl: 86400, cacheEverything: true } }
-//      (SWAPI data never changes, so Cloudflare can cache it for 24 hours)
-//   2. if the response is not ok, or fetch throws, try https://swapi.info/api/people/{id} instead
-//   3. a SECOND fetch: person.homeworld is a URL, fetch it for the planet details.
-//      Only do it if the URL is on swapi.dev or swapi.info (never fetch a URL you don't trust)
-//   4. map the fields (SWAPI uses snake_case: birth_year). Turn "unknown" and "n/a" into null.
-//      person.films is a list of URLs: the number at the end is the film id, use FILM_TITLES below
-//   5. never throw: on any failure, return PLACEHOLDER
+// It never throws: on any failure it returns PLACEHOLDER.
 
 // SWAPI's film ids, so you don't need a fetch per film.
 const FILM_TITLES = {
@@ -47,7 +39,91 @@ const PLACEHOLDER = {
   films: [],
 };
 
+// SWAPI data never changes, so Cloudflare can cache every response for 24 hours.
+const CACHE = { cf: { cacheTtl: 86400, cacheEverything: true } };
+
+// Each SWAPI request gets at most this long, so the droid still answers within its 8 s budget.
+const FETCH_TIMEOUT_MS = 2500;
+
+const SWAPI_HOSTS = new Set(["swapi.dev", "swapi.info"]);
+
+// GET a URL and return its JSON, or null on any failure (bad status, timeout, bad JSON).
+async function fetchJson(url) {
+  try {
+    const res = await fetch(url, { ...CACHE, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    if (!res.ok) {
+      console.log("SWAPI request failed:", url, res.status);
+      return null;
+    }
+    return await res.json();
+  } catch (err) {
+    console.log("SWAPI request failed:", url, err.message);
+    return null;
+  }
+}
+
+// Only follow links that point at SWAPI over https (never fetch a URL you don't trust).
+function isSwapiUrl(value) {
+  try {
+    const { protocol, hostname } = new URL(value);
+    return protocol === "https:" && SWAPI_HOSTS.has(hostname);
+  } catch {
+    return false;
+  }
+}
+
+// SWAPI says "unknown" or "n/a" when it doesn't know: turn those (and empty values) into null.
+function clean(value) {
+  if (value === undefined || value === null) return null;
+  const text = String(value).trim();
+  const lower = text.toLowerCase();
+  return text === "" || lower === "unknown" || lower === "n/a" ? null : text;
+}
+
+// ".../films/4/" -> "The Phantom Menace"
+function filmTitle(url) {
+  const id = String(url).match(/(\d+)\/?$/)?.[1];
+  return FILM_TITLES[id];
+}
+
+async function getPlanet(url) {
+  if (!isSwapiUrl(url)) return null;
+  const planet = await fetchJson(url);
+  if (!planet) return null;
+  return {
+    name: clean(planet.name),
+    climate: clean(planet.climate),
+    terrain: clean(planet.terrain),
+    population: clean(planet.population),
+  };
+}
+
 export async function getCharacter(id) {
-  // Mission 2: fetch the real character from SWAPI
-  return PLACEHOLDER;
+  try {
+    const safeId = String(id ?? "").trim();
+    if (!/^\d+$/.test(safeId)) return PLACEHOLDER;
+
+    // swapi.dev first, swapi.info as the fallback
+    let person = await fetchJson(`https://swapi.dev/api/people/${safeId}/`);
+    if (!person?.name) person = await fetchJson(`https://swapi.info/api/people/${safeId}`);
+    if (!person?.name) return PLACEHOLDER;
+
+    const films = (Array.isArray(person.films) ? person.films : [])
+      .map(filmTitle)
+      .filter(Boolean)
+      .slice(0, 3);
+
+    return {
+      name: String(person.name),
+      height: clean(person.height),
+      mass: clean(person.mass),
+      birthYear: clean(person.birth_year),
+      gender: clean(person.gender),
+      homeworld: await getPlanet(person.homeworld),
+      films,
+    };
+  } catch (err) {
+    console.log("getCharacter failed:", err.message);
+    return PLACEHOLDER;
+  }
 }

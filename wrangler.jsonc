@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   // Don't change "name": it ties this code to your deployed Worker.
-  "name": "iscte-student-worker",
+  "name": "iscte-cloud-cf",
   "main": "src/index.js",
   "compatibility_date": "2026-10-01",
 
@@ -15,9 +15,9 @@
   "observability": { "enabled": true },
 
   "vars": {
-    "NAME": "Your name",              // ← nickname or first name (it's public!)
-    "TAGLINE": "Your tagline here",   // ← one line about you
-    "EMOJI": "🚀",
+    "NAME": "Sezer",              // ← nickname or first name (it's public!)
+    "TAGLINE": "Cloud student at ISCTE, shipping code to the edge",   // ← one line about you
+    "EMOJI": "🛰️",
     // ← pick a number 1–83 from SWAPI people (17 doesn't exist),
     //   e.g. 1 Luke, 4 Darth Vader, 14 Han Solo, 20 Yoda
     "CHARACTER_ID": "1",
